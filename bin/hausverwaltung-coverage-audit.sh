@@ -53,10 +53,23 @@ fi
 
 cd "$REPO"
 
+# A dirty main checkout is NOT a reason to skip. The main checkout is the
+# command center — TODOS.md and plan notes live there half-edited most of the
+# time, and this guard used to eat the whole run: 15 of 26 runs skipped here,
+# every one of them on an untouched-by-us file.
+#
+# The audit never writes to the main checkout's working tree. Verified against
+# scripts/worktree-new.sh, scripts/worktree-rm.sh and
+# hausverwaltung-finalize-audit-pr.sh (2026-08-11): everything below either
+# reads refs (fetch / show-ref / ls-remote), operates on the sibling worktree
+# path, or runs with cwd inside that worktree. The branch is cut from
+# origin/main, so local edits can't leak into the audit either.
+#
+# Report the dirt (useful signal in the log), then carry on.
 if [ -n "$(git status --porcelain)" ]; then
-    echo "Skipped: $REPO has uncommitted changes (won't touch your working tree)."
+    echo "Note: $REPO has uncommitted changes — proceeding anyway."
+    echo "      (audit runs off origin/main in a sibling worktree; your tree is not touched)"
     git status --short
-    exit 0
 fi
 
 echo "Fetching origin/main ..."

@@ -64,10 +64,17 @@ fi
 
 cd "$REPO"
 
+# A dirty main checkout is NORMAL here — the owner plans in ~/hausverwaltung and
+# TODOS.md/plan notes sit uncommitted for days. This used to `exit 0`, which
+# silently killed 12 of 21 runs between 2026-07-03 and 2026-08-10.
+# It is safe to continue: everything this script does in $REPO is worktree-local
+# — `git fetch`, `git worktree add` onto a fresh dated branch off origin/main,
+# and `git worktree remove` / `git branch -D` of its OWN dated artifacts.
+# Nothing here reads, stages, or mutates the primary working tree. Log it and go.
 if [ -n "$(git status --porcelain)" ]; then
-    echo "Skipped: $REPO has uncommitted changes (won't touch your working tree)."
+    echo "Note: $REPO has uncommitted changes — continuing (audit works in an"
+    echo "      isolated worktree off origin/main and never touches them)."
     git status --short
-    exit 0
 fi
 
 echo "Fetching origin/main ..."

@@ -69,6 +69,24 @@ fi
 mkdir -p "$STATE_DIR"
 
 echo "Pulling latest openclaw into $OPENCLAW_REF ..."
+# A manual inspection session can leave the reference checkout on a detached tag
+# (`git checkout v2026.7.1`); `git pull` then only prints the "git pull <remote>
+# <branch>" usage hint and this watch stalls every week. We only ever READ refs
+# here, so re-anchor on the remote default branch instead of failing forever.
+if ! git -C "$OPENCLAW_REF" symbolic-ref -q HEAD >/dev/null; then
+    if [ -n "$(git -C "$OPENCLAW_REF" status --porcelain --untracked-files=no)" ]; then
+        echo "ERROR: $OPENCLAW_REF is detached AND has local modifications — not touching it." >&2
+        exit 1
+    fi
+    DETACHED_AT=$(git -C "$OPENCLAW_REF" describe --tags --always 2>/dev/null)
+    DEFAULT_BRANCH=$(git -C "$OPENCLAW_REF" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||')
+    DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+    echo "Detached HEAD at ${DETACHED_AT} — re-anchoring on ${DEFAULT_BRANCH}."
+    git -C "$OPENCLAW_REF" checkout --quiet "$DEFAULT_BRANCH" || {
+        echo "ERROR: could not check out ${DEFAULT_BRANCH} in $OPENCLAW_REF. Leaving SHA untouched." >&2
+        exit 1
+    }
+fi
 git -C "$OPENCLAW_REF" pull --ff-only 2>&1 | tail -3 || {
     echo "ERROR: git pull failed (not fast-forwardable?). Leaving SHA untouched."
     exit 1

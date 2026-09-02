@@ -14,14 +14,22 @@ PROMPT_FILE="${2:-}"
 PROMPT=""
 [ -n "$PROMPT_FILE" ] && [ -f "$PROMPT_FILE" ] && PROMPT="$(cat "$PROMPT_FILE")"
 
+# Abo-Profil (siehe hausverwaltung-claude-run.sh): `herdr agent start -- claude`
+# EXECT claude direkt, ohne Shell — die .zshrc-Auflösung greift hier also NICHT.
+# Deshalb explizit per `env` durchreichen. Ohne Resolver: leer lassen → Default-Profil.
+CC_ENV=()
+if [ -x "$HOME/.local/bin/claude-profile-resolve" ]; then
+    CC_ENV=(env "CLAUDE_CONFIG_DIR=$("$HOME/.local/bin/claude-profile-resolve" "$CWD")")
+fi
+
 if command -v herdr >/dev/null 2>&1; then
     # Agent names must be unique across the whole herdr session — a fixed
     # name fails with agent_name_taken once any other pane uses it.
     NAME="notify-$(date +%s)-$$"
     if [ -n "$PROMPT" ]; then
-        herdr agent start "$NAME" --cwd "$CWD" -- claude "$PROMPT" && exit 0
+        herdr agent start "$NAME" --cwd "$CWD" -- "${CC_ENV[@]}" claude "$PROMPT" && exit 0
     else
-        herdr agent start "$NAME" --cwd "$CWD" -- claude && exit 0
+        herdr agent start "$NAME" --cwd "$CWD" -- "${CC_ENV[@]}" claude && exit 0
     fi
 fi
 
