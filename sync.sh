@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
-# Snapshot the LIVE agent files into this repo for versioning.
-# Canonical copies live in ~/.local/bin, ~/.local/lib, ~/Library/LaunchAgents.
+# HISTORICAL — this repo is no longer a synced mirror. The canonical scripts live
+# in a private repo; running this would stage them for a PUBLIC one.
+# Do not run it without reviewing every file it stages.
 set -euo pipefail
 cd "$(dirname "$0")"
 
